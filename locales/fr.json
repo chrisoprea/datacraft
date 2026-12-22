@@ -196,8 +196,6 @@
     "Interface:": "Interface :",
     "Editor:": "Éditeur :",
     "{font} (default)": "{font} (par défaut)",
-    "Subpixel text smoothing": "Lissage du texte par sous-pixels",
-    "Sharper text on screens at 100 % scale, like ClearType on Windows": "Texte plus net sur les écrans à l’échelle 100 %, comme ClearType sous Windows",
     "Reading the installed fonts…": "Lecture des polices installées…"
   },
   "console": {
@@ -2070,6 +2068,10 @@
     "Consoles whose text is not saved to a file are always reopened": "Les consoles dont le texte n'est pas enregistré dans un fichier sont toujours rouvertes",
     "Show information on hover": "Afficher les informations au survol",
     "Defined in this query": "Défini dans cette requête",
-    "≈ {n} rows": "≈ {n} lignes"
+    "≈ {n} rows": "≈ {n} lignes",
+    "Antialiasing": "Lissage du texte",
+    "Subpixel": "Sous-pixel",
+    "Greyscale": "Niveaux de gris",
+    "Subpixel text is sharper on screens at 100 % scale, like ClearType on Windows": "Le texte sous-pixel est plus net sur les écrans à 100 % d'échelle, comme ClearType sous Windows"
   }
 }

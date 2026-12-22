@@ -196,8 +196,6 @@
     "Interface:": "Oberfläche:",
     "Editor:": "Editor:",
     "{font} (default)": "{font} (Standard)",
-    "Subpixel text smoothing": "Subpixel-Textglättung",
-    "Sharper text on screens at 100 % scale, like ClearType on Windows": "Schärferer Text auf Bildschirmen mit 100 % Skalierung, wie ClearType unter Windows",
     "Reading the installed fonts…": "Installierte Schriftarten werden gelesen…"
   },
   "console": {
@@ -2070,6 +2068,10 @@
     "Consoles whose text is not saved to a file are always reopened": "Konsolen, deren Text in keiner Datei gespeichert ist, werden immer wieder geöffnet",
     "Show information on hover": "Informationen beim Zeigen anzeigen",
     "Defined in this query": "In dieser Abfrage definiert",
-    "≈ {n} rows": "≈ {n} Zeilen"
+    "≈ {n} rows": "≈ {n} Zeilen",
+    "Antialiasing": "Kantenglättung",
+    "Subpixel": "Subpixel",
+    "Greyscale": "Graustufen",
+    "Subpixel text is sharper on screens at 100 % scale, like ClearType on Windows": "Subpixel-Text ist auf Bildschirmen mit 100 % Skalierung schärfer, wie ClearType unter Windows"
   }
 }
