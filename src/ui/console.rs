@@ -2013,17 +2013,18 @@ impl Console {
                         Some(tr("Manual transactions are available in SQL consoles")),
                         actions,
                     );
-                    theme::toolbar_separator(ui);
-                    if theme::icon_button(ui, Ico::Ddl, cx.columns.is_some(), tr("Show table DDL"))
-                        .clicked()
-                    {
-                        actions.push(ConsoleAction::Ddl);
-                    }
+                    ui.add_space(4.0);
                     if let Some(t) = self.table.as_mut() {
                         let editable =
                             !busy && self.results.last().is_some_and(|v| v.edit.is_some());
                         ui.add_enabled(editable, egui::Checkbox::new(&mut t.save_on_row_change, tr("Save on row change")))
                     .on_hover_text(tr("Automatically submit all pending grid changes when leaving the edited rows. Off by default."));
+                    }
+                    theme::toolbar_separator(ui);
+                    if theme::icon_button(ui, Ico::Ddl, cx.columns.is_some(), tr("Show table DDL"))
+                        .clicked()
+                    {
+                        actions.push(ConsoleAction::Ddl);
                     }
                     self.busy_label(ui);
                 }
@@ -2171,10 +2172,13 @@ impl Console {
                             }
                         }
                     });
-                    if ui
-                        .add_enabled(!busy && sql, egui::Button::new("›|"))
-                        .on_hover_text(tr("Last page (counts rows)"))
-                        .clicked()
+                    if theme::icon_button(
+                        ui,
+                        Ico::Last,
+                        !busy && sql,
+                        tr("Last page (counts rows)"),
+                    )
+                    .clicked()
                     {
                         actions.push(ConsoleAction::Page(PageMove::Last));
                     }
@@ -2216,13 +2220,17 @@ impl Console {
                     {
                         actions.push(ConsoleAction::Page(PageMove::Previous));
                     }
-                    if ui
-                        .add_enabled(!busy && sql && t.offset > 0, egui::Button::new("|‹"))
-                        .on_hover_text(tr("First page"))
-                        .clicked()
+                    if theme::icon_button(
+                        ui,
+                        Ico::First,
+                        !busy && sql && t.offset > 0,
+                        tr("First page"),
+                    )
+                    .clicked()
                     {
                         actions.push(ConsoleAction::Page(PageMove::First));
                     }
+                    ui.add_space(8.0);
                     if let Some(view) = self.results.last() {
                         ui.label(trf(
                             "{n}{plus} rows",
@@ -2387,7 +2395,7 @@ impl Console {
                                     ui.close();
                                 }
                             });
-                            ui.add_space(12.0);
+                            ui.add_space(inspector::FIELD_GAP);
                         }
                     } else {
                         ui.label(tr("Select a row to see its values"));
@@ -2446,7 +2454,7 @@ impl Console {
         ui.painter().vline(
             left.right(),
             rect.y_range().shrink(6.0),
-            Stroke::new(1.0, p.grid),
+            Stroke::new(1.0, p.separator()),
         );
         let mut submit = false;
         // InfluxDB: a Flux predicate on `r` and the time range (see `influx::table_query`). Kusto:
@@ -2472,8 +2480,8 @@ impl Console {
             icons::paint(
                 ui.painter(),
                 Rect::from_min_size(
-                    pos2(r.left() + 12.0, r.center().y - 7.0),
-                    egui::Vec2::splat(14.0),
+                    pos2(r.left() + 12.0, r.center().y - 8.0),
+                    egui::Vec2::splat(16.0),
                 ),
                 ico,
                 p.icon,
@@ -2481,7 +2489,7 @@ impl Console {
                 true,
             );
             let edit_rect = Rect::from_min_max(
-                pos2(r.left() + 32.0, r.top() + 4.0),
+                pos2(r.left() + 34.0, r.top() + 4.0),
                 pos2(r.right() - 8.0, r.bottom() - 4.0),
             );
             let mut child = ui.new_child(
@@ -2493,12 +2501,16 @@ impl Console {
                 !(sql && running),
                 egui::TextEdit::singleline(text)
                     .id(egui::Id::new((salt, id)))
-                    .hint_text(RichText::new(hint).monospace().color(p.disabled))
+                    .hint_text(RichText::new(hint).monospace().color(p.muted))
                     .font(FontId::monospace(13.0))
                     .frame(egui::Frame::NONE)
                     .background_color(egui::Color32::TRANSPARENT)
                     .desired_width(edit_rect.width()),
             );
+            if resp.has_focus() {
+                ui.painter()
+                    .hline(r.x_range(), r.bottom() - 0.5, Stroke::new(1.0, p.accent));
+            }
             // Consumed: the grid below would start or discard an edit with them.
             if resp.lost_focus() {
                 submit |= ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Enter));
@@ -4170,6 +4182,22 @@ mod tests {
     }
 
     #[test]
+    fn information_leaves_out_fields_without_a_value() {
+        use egui_kittest::kittest::Queryable;
+        let info = crate::db::object_info::ObjectInfo {
+            engine: Some("InnoDB".into()),
+            ..Default::default()
+        };
+        let mut h = egui_kittest::Harness::new_ui(|ui| {
+            crate::ui::inspector::table_fields(ui, Some(&info));
+        });
+        h.run_steps(2);
+        assert!(h.query_by_label("InnoDB").is_some());
+        assert!(h.query_by_label("Collation").is_none());
+        assert!(h.query_by_label("—").is_none());
+    }
+
+    #[test]
     fn the_filter_bar_applies_with_enter_and_escape_restores_it() {
         let mut h = table_harness();
         {
@@ -4371,6 +4399,11 @@ mod tests {
     #[test]
     #[ignore = "Requires a GPU; renders the database workspace using synthetic data"]
     fn render_database_workspace() {
+        render_workspace(true, "");
+        render_workspace(false, "-light");
+    }
+
+    fn render_workspace(dark: bool, suffix: &str) {
         use crate::app::{ConnState, ConnStatus};
         use crate::db::{ConnectionConfig, DatabaseInfo};
         use crate::ui::explorer::{self, ExplorerState};
@@ -4514,7 +4547,7 @@ mod tests {
                 move |ui, console: &mut Console| {
                     if std::mem::take(&mut first) {
                         theme::install_fonts(ui.ctx());
-                        theme::apply(ui.ctx(), true);
+                        theme::apply(ui.ctx(), dark);
                         return;
                     }
                     egui::Panel::left("fixture_explorer")
@@ -4554,13 +4587,23 @@ mod tests {
             "table folders start collapsed"
         );
         assert!(h.query_by_label("Backups").is_some());
-        h.render().unwrap().save(dir.join("workspace.png")).unwrap();
+        h.render()
+            .unwrap()
+            .save(dir.join(format!("workspace{suffix}.png")))
+            .unwrap();
+        // Over the header of `status`.
+        h.hover_at(pos2(560.0, 151.0));
+        h.run_steps(2);
+        h.render()
+            .unwrap()
+            .save(dir.join(format!("header-hover{suffix}.png")))
+            .unwrap();
         h.get_by_label("Filter & Sort").click();
         h.run_steps(4);
         assert!(h.query_by_label("Sort By").is_some());
         h.render()
             .unwrap()
-            .save(dir.join("filter-sort.png"))
+            .save(dir.join(format!("filter-sort{suffix}.png")))
             .unwrap();
         h.get_by_label("Filter & Sort").click();
         h.get_by_label("Cell Editor").click();
@@ -4571,20 +4614,20 @@ mod tests {
         );
         h.render()
             .unwrap()
-            .save(dir.join("cell-editor.png"))
+            .save(dir.join(format!("cell-editor{suffix}.png")))
             .unwrap();
         h.get_by_label("Cell Editor").click();
         h.get_by_label("Record").click();
         h.run_steps(4);
         h.render()
             .unwrap()
-            .save(dir.join("record-inspector.png"))
+            .save(dir.join(format!("record-inspector{suffix}.png")))
             .unwrap();
         h.get_by_label("Column").click();
         h.run_steps(4);
         h.render()
             .unwrap()
-            .save(dir.join("column-inspector.png"))
+            .save(dir.join(format!("column-inspector{suffix}.png")))
             .unwrap();
     }
 
